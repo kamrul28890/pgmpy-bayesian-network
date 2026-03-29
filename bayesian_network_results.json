@@ -1,0 +1,154 @@
+{
+  "network_structure": {
+    "nodes": [
+      "Disease",
+      "Fever",
+      "Cough",
+      "Fatigue",
+      "HighTemp",
+      "SoreThroat"
+    ],
+    "edges": [
+      [
+        "Disease",
+        "Fever"
+      ],
+      [
+        "Disease",
+        "Cough"
+      ],
+      [
+        "Disease",
+        "Fatigue"
+      ],
+      [
+        "Fever",
+        "HighTemp"
+      ],
+      [
+        "Cough",
+        "SoreThroat"
+      ]
+    ]
+  },
+  "cpds": {
+    "Disease": [
+      0.3,
+      0.7
+    ],
+    "Fever_given_Disease": [
+      [
+        0.9,
+        0.1
+      ],
+      [
+        0.1,
+        0.9
+      ]
+    ],
+    "Cough_given_Disease": [
+      [
+        0.8,
+        0.2
+      ],
+      [
+        0.2,
+        0.8
+      ]
+    ],
+    "Fatigue_given_Disease": [
+      [
+        0.7,
+        0.1
+      ],
+      [
+        0.3,
+        0.9
+      ]
+    ],
+    "HighTemp_given_Fever": [
+      [
+        0.85,
+        0.1
+      ],
+      [
+        0.15,
+        0.9
+      ]
+    ],
+    "SoreThroat_given_Cough": [
+      [
+        0.75,
+        0.1
+      ],
+      [
+        0.25,
+        0.9
+      ]
+    ]
+  },
+  "inference_results": [
+    {
+      "scenario": "Prior probability (no evidence)",
+      "query": "P(Disease)",
+      "result": "+------------+----------------+\n| Disease    |   phi(Disease) |\n+============+================+\n| Disease(0) |         0.3000 |\n+------------+----------------+\n| Disease(1) |         0.7000 |\n+------------+----------------+"
+    },
+    {
+      "scenario": "Evidence: HighTemp=Yes, SoreThroat=Yes",
+      "query": "P(Disease | HighTemp, SoreThroat)",
+      "result": "+------------+----------------+\n| Disease    |   phi(Disease) |\n+============+================+\n| Disease(0) |         0.0545 |\n+------------+----------------+\n| Disease(1) |         0.9455 |\n+------------+----------------+",
+      "probability_disease": 0.9454632435018339
+    },
+    {
+      "scenario": "Evidence: HighTemp=Yes",
+      "query": "P(Disease | HighTemp)",
+      "result": "+------------+----------------+\n| Disease    |   phi(Disease) |\n+============+================+\n| Disease(0) |         0.1047 |\n+------------+----------------+\n| Disease(1) |         0.8953 |\n+------------+----------------+",
+      "probability_disease": 0.8953488372093024
+    },
+    {
+      "scenario": "Evidence: HighTemp=Yes, SoreThroat=Yes, Fatigue=Yes",
+      "query": "P(Disease | all_symptoms)",
+      "result": "+------------+----------------+\n| Disease    |   phi(Disease) |\n+============+================+\n| Disease(0) |         0.0189 |\n+------------+----------------+\n| Disease(1) |         0.9811 |\n+------------+----------------+",
+      "probability_disease": 0.9811351977494622
+    }
+  ],
+  "statistics": {},
+  "predictions": [
+    {
+      "scenario": "No symptoms",
+      "evidence": {},
+      "probability_disease": 0.7
+    },
+    {
+      "scenario": "Only fever",
+      "evidence": {
+        "HighTemp": 1
+      },
+      "probability_disease": 0.8953488372093024
+    },
+    {
+      "scenario": "Only cough",
+      "evidence": {
+        "SoreThroat": 1
+      },
+      "probability_disease": 0.8254211332312404
+    },
+    {
+      "scenario": "Fever + Cough",
+      "evidence": {
+        "HighTemp": 1,
+        "SoreThroat": 1
+      },
+      "probability_disease": 0.9454632435018339
+    },
+    {
+      "scenario": "All symptoms",
+      "evidence": {
+        "HighTemp": 1,
+        "SoreThroat": 1,
+        "Fatigue": 1
+      },
+      "probability_disease": 0.9811351977494622
+    }
+  ]
+}

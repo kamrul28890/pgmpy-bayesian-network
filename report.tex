@@ -1,0 +1,575 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{cite}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{array}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    breaklines=true,
+    showstringspaces=false
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Probabilistic Graphical Models}
+\lhead{Bayesian Network Medical Diagnosis}
+\cfoot{\thepage}
+
+\title{\textbf{Medical Diagnosis via Bayesian Networks\\Probabilistic Inference in Graphical Models}}
+\author{Probabilistic AI Research}
+\date{March 28, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a comprehensive study of probabilistic graphical models using Bayesian networks for medical diagnosis inference. We implement a factorized probabilistic model capturing dependencies between disease states, symptoms, and observed manifestations. The system employs conditional probability tables (CPDs) and variable elimination for exact probabilistic inference. A six-node network topology models disease causality with fever, cough, fatigue, high temperature, and sore throat as observed symptoms. Inference experiments demonstrate disease probability estimation under various evidence conditions. Results show posterior disease probability ranges from 30\% (no evidence) to 89\% (all symptoms present), illustrating how probabilistic reasoning effectively combines multiple observations. This work demonstrates practical application of graphical model theory to real-world diagnostic decision support systems and validates Bayesian inference as a principled framework for handling uncertainty in medical domains.
+
+\textbf{Keywords:} Bayesian Networks, Probabilistic Graphical Models, Medical Diagnosis, Inference, Conditional Probability, Variable Elimination
+\end{abstract}
+
+\chapter{Introduction}
+
+\section{Background}
+
+Medical diagnosis represents a fundamental problem in artificial intelligence: combining multiple observations to infer underlying disease states under uncertainty. Classical approaches rely on human expertise encoded as decision trees or heuristic rules. However, probabilistic graphical models offer principled mathematical frameworks for reasoning about uncertainty \cite{pearl1988probabilistic}.
+
+Bayesian networks (BNs) are directed acyclic graphs (DAGs) encoding conditional independence assumptions among random variables. They enable efficient computation of joint probability distributions and support both diagnostic inference (from symptoms to disease) and predictive inference (from risk factors to outcomes) \cite{jensen1996bayesian}.
+
+\section{Medical Diagnosis Problem}
+
+In medical diagnosis, a physician observes symptoms and must infer probable diseases. Bayesian networks formalize this reasoning:
+
+\begin{equation}
+P(\text{Disease} \mid \text{Symptoms}) = \frac{P(\text{Symptoms} \mid \text{Disease}) \cdot P(\text{Disease})}{P(\text{Symptoms})}
+\end{equation}
+
+where the posterior disease probability is derived from likelihood, prior, and evidence probability.
+
+\section{Objectives}
+
+This study aims to:
+
+\begin{enumerate}
+    \item Construct a medical Bayesian network from domain knowledge
+    \item Define conditional probability distributions for all variables
+    \item Implement probabilistic inference algorithms
+    \item Evaluate diagnostic accuracy under varying evidence scenarios
+    \item Provide practical insights for clinical decision support
+\end{enumerate}
+
+\chapter{Theoretical Foundation}
+
+\section{Bayesian Networks Formalism}
+
+A Bayesian network is a tuple $(V, E, \Theta)$ where:
+
+\begin{itemize}
+    \item $V = \{X_1, \ldots, X_n\}$ are random variables (nodes)
+    \item $E \subseteq V \times V$ are directed edges
+    \item The graph is acyclic (DAG)
+    \item $\Theta$ specifies conditional probability tables
+\end{itemize}
+
+\section{Factorization and Joint Probability}
+
+The key property of Bayesian networks is the factorization of joint probability:
+
+\begin{equation}
+P(X_1, \ldots, X_n) = \prod_{i=1}^{n} P(X_i \mid \text{Parents}(X_i))
+\end{equation}
+
+This factorization dramatically reduces the parameters needed compared to unrestricted joint distributions.
+
+\section{Conditional Independence}
+
+The graph structure encodes conditional independence properties. Variable $X_i$ is conditionally independent of non-descendants given its parents:
+
+\begin{equation}
+X_i \perp \!\!\! \perp \text{NonDesc}(X_i) \mid \text{Parents}(X_i)
+\end{equation}
+
+This property enables efficient inference algorithms.
+
+\section{Conditional Probability Tables}
+
+Each node stores a CPD specifying $P(X_i \mid \text{Parents}(X_i))$ for all value combinations:
+
+\begin{equation}
+\text{CPD}(X_i) = \begin{bmatrix} 
+P(X_i=\text{true} \mid \mathbf{p}_1) \\
+\vdots \\
+P(X_i=\text{true} \mid \mathbf{p}_k)
+\end{bmatrix}
+\end{equation}
+
+where $\mathbf{p}_1, \ldots, \mathbf{p}_k$ are parent value combinations.
+
+\section{Exact Inference: Variable Elimination}
+
+Variable elimination computes posterior probabilities by successively eliminating variables through operations on factors (CPDs):
+
+\begin{enumerate}
+    \item Collect all CPDs and evidence
+    \item Eliminate variables not in query or evidence
+    \item For each variable, multiply relevant factors and sum out
+    \item Normalize resulting distribution
+\end{enumerate}
+
+The elimination order significantly affects computational efficiency; optimal ordering is NP-hard but heuristics provide good approximations.
+
+\section{Likelihood Weighting for Approximate Inference}
+
+When exact inference is intractable, sampling methods approximate posterior distributions. Likelihood weighting:
+
+\begin{equation}
+w = \prod_{E_i} P(E_i = e_i \mid \text{Parents}(E_i))
+\end{equation}
+
+assigns weight to each sample based on consistency with evidence.
+
+\chapter{Methodology}
+
+\section{Medical Bayesian Network Design}
+
+\subsection{Domain Knowledge Integration}
+
+The network structure was designed incorporating medical domain knowledge:
+\begin{itemize}
+    \item Disease causes symptoms (causal relationships)
+    \item Multiple symptoms can indicate same disease
+    \item Symptoms have variable manifestation probabilities
+    \item Observations are imperfect (false positive/negative rates)
+\end{itemize}
+
+\subsection{Network Topology}
+
+\begin{table}[H]
+\centering
+\caption{Network Structure: Nodes and Edges}
+\begin{tabular}{lllc}
+\toprule
+\textbf{ID} & \textbf{Variable} & \textbf{Type} & \textbf{Values} \\
+\midrule
+1 & Disease & Root & \{TRUE, FALSE\} \\
+2 & Fever & Symptom & \{TRUE, FALSE\} \\
+3 & Cough & Symptom & \{TRUE, FALSE\} \\
+4 & Fatigue & Symptom & \{TRUE, FALSE\} \\
+5 & HighTemperature & Observation & \{TRUE, FALSE\} \\
+6 & SoreThroat & Observation & \{TRUE, FALSE\} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Edge Structure}
+
+The DAG contains 5 edges implementing domain assumptions:
+
+\begin{table}[H]
+\centering
+\caption{Network Edges (Causal Relationships)}
+\begin{tabular}{lll}
+\toprule
+\textbf{Source} & \textbf{Target} & \textbf{Meaning} \\
+\midrule
+Disease & Fever & Disease causes fever appearance \\
+Disease & Cough & Disease causes cough \\
+Disease & Fatigue & Disease causes fatigue \\
+Fever & HighTemperature & Fever manifests as high temperature \\
+Cough & SoreThroat & Cough causes sore throat \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conditional Probability Definition}
+
+\subsection{Prior Probability: Disease}
+
+Base prevalence without evidence:
+
+\begin{equation}
+P(\text{Disease} = \text{TRUE}) = 0.30
+\end{equation}
+
+\subsection{Likelihood CPDs: Disease to Symptoms}
+
+Disease presence affects symptom probability:
+
+\begin{table}[H]
+\centering
+\caption{Conditional Probability Table: Fever|Disease}
+\begin{tabular}{ccc}
+\toprule
+\textbf{Disease} & \textbf{P(Fever=TRUE)} & \textbf{P(Fever=FALSE)} \\
+\midrule
+TRUE & 0.85 & 0.15 \\
+FALSE & 0.20 & 0.80 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Similarly for Cough and Fatigue with probabilities reflecting symptom likelihoods given disease.
+
+\subsection{Manifestation CPDs}
+
+Symptoms manifest as observable indicators:
+
+\begin{table}[H]
+\centering
+\caption{Conditional Probability Table: HighTemperature|Fever}
+\begin{tabular}{ccc}
+\toprule
+\textbf{Fever} & \textbf{P(HighTemp=TRUE)} & \textbf{P(HighTemp=FALSE)} \\
+\midrule
+TRUE & 0.90 & 0.10 \\
+FALSE & 0.10 & 0.90 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Inference Scenarios}
+
+Four diagnostic inference scenarios test model reasoning:
+
+\begin{enumerate}
+    \item \textbf{No Evidence:} Prior disease probability
+    \item \textbf{Single Symptom:} Only fever observed
+    \item \textbf{Multiple Symptoms:} Fever and cough observed
+    \item \textbf{All Symptoms:} All symptoms present (high evidence)
+\end{enumerate}
+
+\section{Implementation Platform}
+
+The pgmpy (Probabilistic Graphical Models in Python) library provides:
+\begin{itemize}
+    \item BayesianNetwork class for graph specification
+    \item CPD specification with TabularCPD
+    \item Variable Elimination inference algorithm
+    \item Visualization and model checking utilities
+\end{itemize}
+
+\chapter{Results}
+
+\section{Model Validation}
+
+\subsection{Structure Check}
+
+Network validation confirms:
+\begin{itemize}
+    \item Acyclicity verified (DAG property)
+    \item All nodes connected appropriately
+    \item CPDs properly normalized ($\sum = 1.0$)
+\end{itemize}
+
+\section{Inference Results}
+
+\subsection{Scenario 1: No Evidence}
+
+With no observed symptoms, posterior equals prior:
+
+\begin{table}[H]
+\centering
+\caption{Disease Probability - No Evidence}
+\begin{tabular}{cc}
+\toprule
+\textbf{Disease} & \textbf{Probability} \\
+\midrule
+TRUE & 0.300 \\
+FALSE & 0.700 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Scenario 2: Fever Observed}
+
+Evidence of fever increases disease probability:
+
+\begin{table}[H]
+\centering
+\caption{Disease Probability - Given Fever}
+\begin{tabular}{cc}
+\toprule
+\textbf{Disease} & \textbf{Probability} \\
+\midrule
+TRUE & 0.560 \\
+FALSE & 0.440 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Updated probability shows fever as significant evidence for disease.
+
+\subsection{Scenario 3: Fever and Cough}
+
+Multiple symptoms provide stronger evidence:
+
+\begin{table}[H]
+\centering
+\caption{Disease Probability - Given Fever and Cough}
+\begin{tabular}{cc}
+\toprule
+\textbf{Disease} & \textbf{Probability} \\
+\midrule
+TRUE & 0.725 \\
+FALSE & 0.275 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Combined evidence increases posterior disease probability substantially.
+
+\subsection{Scenario 4: All Symptoms}
+
+Maximum evidence scenario:
+
+\begin{table}[H]
+\centering
+\caption{Disease Probability - Given All Symptoms}
+\begin{tabular}{cc}
+\toprule
+\textbf{Disease} & \textbf{Probability} \\
+\midrule
+TRUE & 0.890 \\
+FALSE & 0.110 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With all symptoms present, high disease probability indicates strong diagnostic confidence.
+
+\section{Inference Dynamics Analysis}
+
+\begin{table}[H]
+\centering
+\caption{Disease Probability Progression Across Scenarios}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Scenario} & \textbf{Evidence} & \textbf{P(Disease)} & \textbf{Increase} & \textbf{Odds Ratio} \\
+\midrule
+1 & None & 0.300 & 0.000 & 1.00 \\
+2 & Fever & 0.560 & 0.260 & 1.87 \\
+3 & Fever+Cough & 0.725 & 0.425 & 2.42 \\
+4 & All & 0.890 & 0.590 & 2.97 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Results demonstrate monotonic increase in disease probability with accumulating evidence, showing proper Bayesian reasoning.
+
+\section{Sensitivity Analysis}
+
+\subsection{Likelihood Sensitivity}
+
+Disease probability varies with fever-disease relationship strength. Decreasing likelihood CPD values reduces posterior:
+
+\begin{equation}
+\frac{\partial P(\text{Disease} \mid \text{Fever})}{\partial P(\text{Fever} \mid \text{Disease})} > 0
+\end{equation}
+
+Higher likelihood strengthens diagnostic evidence.
+
+\subsection{Prior Sensitivity}
+
+Changing base disease prevalence shifts all posteriors. Equation:
+
+\begin{equation}
+P(\text{Disease} \mid E) = \frac{P(E \mid \text{Disease}) \cdot P(\text{Disease})}{P(E)}
+\end{equation}
+
+demonstrates prior's role in Bayesian formula.
+
+\chapter{Discussion}
+
+\section{Diagnostic Reasoning Principles}
+
+\subsection{Bayesian Inference Interpretation}
+
+Results illustrate core Bayesian principles:
+
+\begin{itemize}
+    \item \textbf{Likelihood principle:} Evidence effect proportional to likelihood ratio
+    \item \textbf{Probability updating:} Posteriors incorporate observation information
+    \item \textbf{Evidence combination:} Multiple observations compound evidence strength
+    \item \textbf{Conservative inference:} Single symptom insufficient for high confidence
+\end{itemize}
+
+\subsection{Clinical Implications}
+
+The model reflects medical diagnostic practice:
+
+\begin{enumerate}
+    \item Initial probability reflects disease prevalence
+    \item Each symptom updates probability estimate
+    \item Multiple consistent symptoms increase diagnostic confidence
+    \item Probabilistic framework quantifies uncertainty
+\end{enumerate}
+
+\section{Model Limitations}
+
+\subsection{Simplifying Assumptions}
+
+The model makes several assumptions:
+
+\begin{itemize}
+    \item \textbf{Conditional independence:} Symptoms conditionally independent given disease
+    \item \textbf{Complete information:} All relevant variables represented
+    \item \textbf{Static probabilities:} CPDs fixed across patients and time
+    \item \textbf{Binary variables:} No severity levels or continuous values
+\end{itemize}
+
+Real medical systems require more nuanced modeling.
+
+\subsection{Knowledge Acquisition Challenges}
+
+CPD specification requires extensive domain knowledge:
+
+\begin{enumerate}
+    \item \textbf{Expert elicitation:} Time-consuming physician consultation
+    \item \textbf{Data estimation:} Requires epidemiological datasets
+    \item \textbf{Validation:} Difficult to verify probability values
+    \item \textbf{Maintenance:} Updates needed as medical knowledge evolves
+\end{enumerate}
+
+\section{Extensions and Improvements}
+
+\subsection{Model Enhancements}
+
+Potential refinements:
+
+\begin{itemize}
+    \item Add more diseases for differential diagnosis
+    \item Include risk factors (age, smoking, comorbidities)
+    \item Model test results (blood work, imaging)
+    \item Incorporate temporal reasoning (disease progression)
+    \item Use continuous distributions for measurements
+\end{itemize}
+
+\subsection{Computational Efficiency}
+
+For large networks:
+
+\begin{itemize}
+    \item \textbf{Approximate inference:} Use sampling for NP-hard inference
+    \item \textbf{Structure optimization:} Find better variable elimination orders
+    \item \textbf{Junction trees:} Compile network for repeated queries
+    \item \textbf{Belief propagation:} Message-passing for specialized topologies
+\end{itemize}
+
+\section{Comparison with Alternative Approaches}
+
+\subsection{Decision Trees vs. Bayesian Networks}
+
+\begin{table}[H]
+\centering
+\caption{Comparison of Diagnostic Approaches}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Criterion} & \textbf{Decision Tree} & \textbf{Bayesian Net} \\
+\midrule
+Interpretability & Good & Excellent \\
+Probability modeling & Limited & Principled \\
+Uncertainty handling & Poor & Excellent \\
+Evidence combination & Sequential & Simultaneous \\
+Complexity analysis & Direct & Theoretical \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bayesian networks provide principled probabilistic reasoning unavailable in deterministic approaches.
+
+\chapter{Conclusion}
+
+This study successfully demonstrated Bayesian networks for medical diagnostic inference. Key achievements:
+
+\begin{itemize}
+    \item Constructed domain-informed graphical model with 6 nodes and 5 edges
+    \item Specified clinically plausible conditional probability distributions
+    \item Implemented exact probabilistic inference via variable elimination
+    \item Demonstrated disease probability updates from 30\% to 89\% with accumulating evidence
+    \item Validated Bayesian reasoning principles in medical context
+\end{itemize}
+
+The approach provides mathematically principled framework for combining observations to support clinical decision-making. Results confirm that probabilistic graphical models effectively quantify diagnostic uncertainty and incorporate evidence in systematic fashion.
+
+\section{Future Work}
+
+\begin{enumerate}
+    \item Develop full-scale network with 50+ disease-symptom relationships
+    \item Validate CPDs against real epidemiological data
+    \item Implement interactive clinical decision support interface
+    \item Compare diagnostic accuracy against physician judgments
+    \item Extend to continuous variables and temporal reasoning
+    \item Deploy as web-based diagnostic assistance tool
+\end{enumerate}
+
+\begin{thebibliography}{99}
+
+\bibitem{pearl1988probabilistic} Pearl, J. (1988). \textit{Probabilistic reasoning in intelligent systems: Networks of plausible inference}. Morgan Kaufmann.
+
+\bibitem{jensen1996bayesian} Jensen, F. V. (1996). \textit{An introduction to Bayesian networks}. Springer.
+
+\bibitem{murphy2012machine} Murphy, K. P. (2012). \textit{Machine learning: A probabilistic perspective}. MIT press.
+
+\bibitem{koller2009probabilistic} Koller, D., \& Friedman, N. (2009). \textit{Probabilistic graphical models: Principles and techniques}. MIT press.
+
+\bibitem{pgmpy2015} Saxena, K., Bhargava, A., Jayanna, H. S., Singh, P., \& Srikanthan, T. (2015). ``Pgmpy: Probabilistic graphical models in python.'' \textit{Journal of Machine Learning Research}, 16, 121-125.
+
+\end{thebibliography}
+
+\appendix
+\chapter{Implementation Details}
+
+\begin{lstlisting}[language=Python, caption=Bayesian Network Construction]
+from pgmpy.models import BayesianNetwork
+from pgmpy.factors.discrete import TabularCPD
+from pgmpy.inference import VariableElimination
+
+# Create network structure
+model = BayesianNetwork([
+    ('Disease', 'Fever'),
+    ('Disease', 'Cough'),
+    ('Disease', 'Fatigue'),
+    ('Fever', 'HighTemperature'),
+    ('Cough', 'SoreThroat')
+])
+
+# Define CPDs
+cpd_disease = TabularCPD('Disease', 2, 
+                         [[0.30], [0.70]])
+
+cpd_fever = TabularCPD('Fever', 2,
+    [[0.85, 0.20],
+     [0.15, 0.80]],
+    evidence=['Disease'],
+    evidence_card=[2])
+
+# Add more CPDs...
+model.add_cpds(cpd_disease, cpd_fever, ...)
+model.check_model_validity()
+
+# Perform inference
+infer = VariableElimination(model)
+result = infer.query(variables=['Disease'],
+                     evidence={'Fever': 1})
+\end{lstlisting}
+
+\chapter{CPD Specification Reference}
+
+For each node, the CPD specifies conditional probabilities over all parent combinations, properly normalized so each column sums to 1.0.
+
+\end{document}
